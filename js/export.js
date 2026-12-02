@@ -6,8 +6,29 @@ const EXPORT_TYP_NAMEN = {
   tagebuch: "Tagebuch",
   kurznotiz: "Kurznotiz",
   stuhlgang: "Stuhlgang",
-  essen: "Essen"
+  essen: "Essen",
+  absprachen: "Absprachen",
+  gassigaenge: "Gassigänge",
+  kindersdienst: "Kinderdienst"
 };
+
+// Inhalt eines Eintrags als Text - auch für die Ankreuz-Module (Bug A)
+function exportInhalt(p) {
+  if (!p) return "";
+  if (typeof p.text === "string") return p.text.trim();
+  const zeilen = [];
+  const vonNamen = { kita: "von der Kita", verabredung: "von einer Verabredung", event: "abends von einem Event", sonstiges: "Sonstiges" };
+  if (p.morgens) zeilen.push("Morgens");
+  if (p.mittags) zeilen.push("Mittags");
+  if (p.gebracht) zeilen.push("Gebracht");
+  if (p.abgeholt) zeilen.push("Abgeholt" + (p.abgeholtVon && vonNamen[p.abgeholtVon] ? " (" + vonNamen[p.abgeholtVon] + ")" : ""));
+  if (p.nachmittags) zeilen.push("Nachmittags");
+  if (p.abends) zeilen.push("Abends");
+  let text = zeilen.join("\n");
+  if (p.auffaelligkeiten) text += (text ? "\n" : "") + "Auffälligkeiten:\n" + p.auffaelligkeiten.trim();
+  if (p.notiz) text += (text ? "\n" : "") + "Notiz:\n" + p.notiz.trim();
+  return text;
+}
 
 // Alle Einträge aller Module (nur für den Export)
 async function holeAlleEintraege() {
@@ -24,7 +45,7 @@ async function holeMonatsEintraege(jahr, monat) {
   const alle = await holeAlleEintraege();
   return alle
     .filter(e => {
-      const d = new Date(e.erstelltAt);
+      const d = new Date(e.geaendertAt || e.erstelltAt);
       return d.getFullYear() === jahr && d.getMonth() === monat;
     })
     .sort((a, b) => a.erstelltAt.localeCompare(b.erstelltAt));
@@ -48,8 +69,9 @@ async function baueMonatsMarkdown(jahr, monat) {
   for (const e of eintraege) {
     const name = EXPORT_TYP_NAMEN[e.typ] || e.typ;
     md += "## " + name + " - " + lesebaresDatum(e.erstelltAt) + "\n\n";
-    if (e.payload && e.payload.text) {
-      md += e.payload.text.trim() + "\n\n";
+    const inhalt = exportInhalt(e.payload);
+    if (inhalt) {
+      md += inhalt + "\n\n";
     }
     const medien = await holeMedien(e.id);
     for (const m of medien) {

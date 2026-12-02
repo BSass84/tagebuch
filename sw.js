@@ -2,7 +2,7 @@
    VERSION erhöhen (z. B. v2), wenn nach einem Update
    alle Geräte den neuen Stand laden sollen. */
 
-const VERSION = "tagebuch-v10.3";
+const VERSION = "tagebuch-v10.4";
 const DATEIEN = [
   "index.html",
   "modules.json",

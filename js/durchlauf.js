@@ -133,14 +133,15 @@ async function durchlaufWeiter() {
 function durchlaufIstHeute(e) {
   const heute = durchlaufHeuteKurz();
   if (e.payload && e.payload.tag) return e.payload.tag === heute;
-  if (!e.erstelltAt) return false;
-  const d = new Date(e.erstelltAt);
+  const zeit = e.geaendertAt || e.erstelltAt;
+  if (!zeit) return false;
+  const d = new Date(zeit);
   return (d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2)) === heute;
 }
 
 function durchlaufFormatiere(id, e) {
   const p = e.payload || {};
-  const kopf = durchlaufTitelFuer(id) + " - " + lesebaresDatum(e.erstelltAt);
+  const kopf = durchlaufTitelFuer(id) + " - " + lesebaresDatum(e.geaendertAt || e.erstelltAt);
   if (id === "gassigaenge") {
     const zeiten = ["morgens", "mittags", "nachmittags", "abends"]
       .filter(k => p[k]).map(k => k.charAt(0).toUpperCase() + k.slice(1));

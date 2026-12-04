@@ -141,21 +141,23 @@ function durchlaufIstHeute(e) {
 
 function durchlaufFormatiere(id, e) {
   const p = e.payload || {};
-  const kopf = durchlaufTitelFuer(id) + " - " + lesebaresDatum(e.geaendertAt || e.erstelltAt);
+  let inhalt = "";
   if (id === "gassigaenge") {
     const zeiten = ["morgens", "mittags", "nachmittags", "abends"]
       .filter(k => p[k]).map(k => k.charAt(0).toUpperCase() + k.slice(1));
-    return kopf + "\n" + zeiten.join("\n") + (p.auffaelligkeiten ? "\nAuffälligkeiten:\n" + p.auffaelligkeiten : "");
-  }
-  if (id === "kindersdienst") {
+    inhalt = zeiten.join("\n") + (p.auffaelligkeiten ? "\nAuffälligkeiten:\n" + p.auffaelligkeiten : "");
+  } else if (id === "kindersdienst") {
     const vonNamen = { kita: "von der Kita", verabredung: "von einer Verabredung", event: "abends von einem Event", sonstiges: "Sonstiges" };
     const dienste = [];
     if (p.gebracht) dienste.push("Gebracht");
     if (p.abgeholt) dienste.push("Abgeholt" + (p.abgeholtVon ? " (" + (vonNamen[p.abgeholtVon] || "") + ")" : ""));
     if (p.nachmittags) dienste.push("Nachmittags");
-    return kopf + "\n" + dienste.join("\n") + (p.notiz ? "\nNotiz:\n" + p.notiz : "");
+    inhalt = dienste.join("\n") + (p.notiz ? "\nNotiz:\n" + p.notiz : "");
+  } else {
+    inhalt = (p.text || "").trim();
   }
-  return kopf + "\n" + (p.text || "");
+  if (!inhalt) return "";
+  return durchlaufTitelFuer(id) + " - " + lesebaresDatum(e.geaendertAt || e.erstelltAt) + "\n" + inhalt;
 }
 
 function durchlaufAbbruchHeute() {
@@ -175,8 +177,11 @@ async function durchlaufAbschluss(stand) {
   for (const id of stand.liste) {
     let eintraege = [];
     try { eintraege = await holeEintraege(id); } catch (e) {}
-    for (const e of eintraege) {
-      if (durchlaufIstHeute(e)) teile.push(durchlaufFormatiere(id, e));
+        for (const e of eintraege) {
+      if (durchlaufIstHeute(e)) {
+        const text = durchlaufFormatiere(id, e);
+        if (text) teile.push(text);
+      }
     }
   }
   const abbruch = durchlaufAbbruchHeute();
@@ -187,7 +192,9 @@ async function durchlaufAbschluss(stand) {
   location.href = "../index.html";
 }
 
-// Der Speichern-Knopf wird im Durchlauf zum "Weiter →": zuerst sichern, dann springen
+// Der Speichern-Knopf wird im Durchlauf zum "Weiter →"
+// Text-Module: der eigene Speichern-Handler sichert UND leert das Feld, danach Sprung.
+// Ankreuz-Module: es wird nur gesichert (Haken bleiben stehen).
 document.addEventListener("click", async (e) => {
   const id = durchlaufAktuelleId();
   if (!id) return;
@@ -195,10 +202,17 @@ document.addEventListener("click", async (e) => {
   if (!stand || !stand.aktiv || stand.liste[stand.index] !== id) return;
   const knopf = document.getElementById("neu");
   if (!knopf || !knopf.contains(e.target)) return;
-  e.stopPropagation();
-  e.preventDefault();
-  if (typeof sichere === "function") { try { await sichere(); } catch (err) {} }
-  await new Promise(r => setTimeout(r, 400));
+
+  if (knopf.dataset.zentral) {
+    e.stopPropagation();
+    e.preventDefault();
+    if (typeof sichere === "function") { try { await sichere(); } catch (err) {} }
+    await new Promise(r => setTimeout(r, 400));
+    await durchlaufWeiter();
+    return;
+  }
+
+  await new Promise(r => setTimeout(r, 700));
   await durchlaufWeiter();
 }, true);
 

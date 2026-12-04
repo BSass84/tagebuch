@@ -18,6 +18,16 @@
     <label style="display:block; padding:8px 0;">
       <input type="checkbox" id="banner"> Erinnerung anzeigen
     </label>
+    
+    <h2>App-Sperre</h2>
+    <p class="hinweis" id="pinStatus"></p>
+    <label for="pinNeu">Neue PIN (4 Ziffern)</label>
+    <input type="text" inputmode="numeric" maxlength="4" id="pinNeu" style="width:140px;font-size:20px;letter-spacing:8px;text-align:center;padding:8px;">
+    <label for="pinHilfeText" style="display:block;margin-top:10px;">Erinnerungshilfe (erscheint nach 3 Fehlversuchen)</label>
+    <input type="text" id="pinHilfeText" style="width:100%;padding:8px;margin:6px 0;" placeholder="z. B. eine Frage, die nur du beantworten kannst">
+    <button type="button" class="speichern" id="pinAn" style="display:inline-block;width:auto;padding:8px 14px;">Sperre einschalten / PIN ändern</button>
+    <button type="button" class="speichern" id="pinAus" style="display:inline-block;width:auto;padding:8px 14px;margin-left:8px;">Sperre ausschalten</button>
+
 
     <h2>Moduleinstellungen</h2>
     <p class="hinweis" id="modulStatus"></p>
@@ -31,6 +41,7 @@
   <script src="../js/uebergabe.js"></script>
   <script src="../js/durchlauf.js"></script>
   <script src="../js/export.js"></script>
+  <script src="../js/pin.js"></script>
   <script>
     baueKopf("Einstellungen", "⚙️");
 
@@ -194,6 +205,37 @@ zeile.querySelector(".durchlauf").addEventListener("change", (e) => {
       modulDaten = neu;
       modulStatus.textContent = "Gespeichert: " + lesebaresDatum(jetztIso());
     }
+        /* ===== App-Sperre ===== */
+    const pinStatus = document.getElementById("pinStatus");
+
+    async function ladePinStatus() {
+      const aktiv = (await holeEinstellung("pinAktiv")) === true;
+      pinStatus.textContent = aktiv
+        ? "Sperre aktiv - die App fragt beim nächsten Start nach der PIN."
+        : "Keine Sperre aktiv - die App startet ohne PIN.";
+      const hilfe = (await holeEinstellung("pinHinweis")) || "";
+      document.getElementById("pinHilfeText").value = hilfe;
+    }
+    ladePinStatus();
+
+    document.getElementById("pinAn").addEventListener("click", async () => {
+      const pin = document.getElementById("pinNeu").value.trim();
+      if (!/^[0-9]{4}$/.test(pin)) {
+        pinStatus.textContent = "Bitte genau 4 Ziffern eingeben.";
+        return;
+      }
+      await setzeEinstellung("pinHash", pinHash(pin));
+      await setzeEinstellung("pinHinweis", document.getElementById("pinHilfeText").value.trim());
+      await setzeEinstellung("pinAktiv", true);
+      document.getElementById("pinNeu").value = "";
+      pinStatus.textContent = "Sperre aktiv - beim nächsten Start wird die PIN abgefragt.";
+    });
+
+    document.getElementById("pinAus").addEventListener("click", async () => {
+      await setzeEinstellung("pinAktiv", false);
+      sessionStorage.removeItem("pinAuf");
+      pinStatus.textContent = "Sperre ausgeschaltet - die App startet ohne PIN.";
+    });
   </script>
 </body>
 </html>

@@ -88,6 +88,7 @@ document.addEventListener("DOMContentLoaded", function() {
     knopf.type = "button";
     knopf.className = "speichern";
     knopf.id = "neu";
+    knopf.dataset.zentral = "ja";
     knopf.addEventListener("click", async function() {
       if (typeof sichere === "function") await sichere();
     });

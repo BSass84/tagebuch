@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zeitleiste</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <main>
+    <label for="suche">Suchen</label>
+    <input type="search" id="suche" placeholder="z. B. Geburtstag ...">
+
+    <label for="sprungDatum">Zum Datum springen</label>
+    <div style="display:flex; gap:8px;">
+      <input type="date" id="sprungDatum" style="flex:1;">
+      <button type="button" class="speichern" id="sprungLos" style="width:auto;padding:12px 16px;">Los</button>
+    </div>
+    <button type="button" class="speichern" id="hoch" style="margin-top:0;">↑ Zurück zum Neuesten</button>
+
+    <label>Module ein-/ausblenden</label>
+    <div id="filter" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:4px;"></div>
+
+    <p class="hinweis" id="status">Lade …</p>
+    <div id="liste"></div>
+  </main>
+  <script src="../js/db.js"></script>
+  <script src="../js/common.js"></script>
+  <script src="../js/uebergabe.js"></script>
+  <script>
+    baueKopf("Zeitleiste", "🗓️");
+
+    const status = document.getElementById("status");
+    const listeFeld = document.getElementById("liste");
+    const filterFeld = document.getElementById("filter");
+    let module = [];      // Modul-Infos aus modules.json
+    let sichtbar = {};    // Modul-Id -> an/aus
+    let suchBegriff = "";
+
+    // Inhalt eines Eintrags als Text (gleiches Format wie Export und Durchlauf)
+    function inhaltText(p) {
+      if (!p) return "";
+      if (typeof p.text === "string") return p.text.trim();
+      const zeilen = [];
+      const vonNamen = { kita: "von der Kita", verabredung: "von einer Verabredung", event: "abends von einem Event", sonstiges: "Sonstiges" };
+      if (p.morgens) zeilen.push("Morgens");
+      if (p.mittags) zeilen.push("Mittags");
+      if (p.gebracht) zeilen.push("Gebracht");
+      if (p.abgeholt) zeilen.push("Abgeholt" + (p.abgeholtVon && vonNamen[p.abgeholtVon] ? " (" + vonNamen[p.abgeholtVon] + ")" : ""));
+      if (p.nachmittags) zeilen.push("Nachmittags");
+      if (p.abends) zeilen.push("Abends");
+      let text = zeilen.join("\n");
+      if (p.auffaelligkeiten) text += (text ? "\n" : "") + "Auffälligkeiten:\n" + p.auffaelligkeiten.trim();
+      if (p.notiz) text += (text ? "\n" : "") + "Notiz:\n" + p.notiz.trim();
+      return text;
+    }
+
+    async function ladeAlles() {
+      let einstellungen = {};
+      try {
+        const antwort = await fetch("../modules.json");
+        const inventar = await antwort.json();
+        einstellungen = (await holeEinstellung("moduleEinstellungen")) || {};
+        module = (inventar.modules || [])
+          .filter(m => m.id !== "einstellungen" && m.id !== "zeitleiste")
+          .map((m, i) => ({
+            id: m.id, icon: m.icon,
+            titel: (einstellungen[m.id] && einstellungen[m.id].titel) || m.titel,
+            platz: (einstellungen[m.id] && einstellungen[m.id].reihenfolge != null) ? einstellungen[m.id].reihenfolge : i,
+            aktiv: !(einstellungen[m.id] && einstellungen[m.id].aktiv === false)
+          }))
+          .sort((a, b) => a.platz - b.platz);
+      } catch (e) { module = []; }
+
+      const roh = await holeAlleEintraege();
+      const infoFuer = {};
+      module.forEach(m => { infoFuer[m.id] = m; });
+      alle = [];
+      for (const e of roh) {
+        const info = infoFuer[e.typ] || { titel: e.typ, icon: "📄" };
+        const inhalt = inhaltText(e.payload);
+        if (!inhalt) continue;
+        alle.push({ typ: e.typ, icon: info.icon, titel: info.titel, inhalt, zeit: e.geaendertAt || e.erstelltAt, id: e.id });
+      }
+      alle.sort((a, b) => b.zeit.localeCompare(a.zeit));
+
+      // Filter-Chips aufbauen
+      const hatEintraege = {};
+      alle.forEach(x => { hatEintraege[x.typ] = true; });
+      filterFeld.innerHTML = "";
+      module.forEach(m => {
+        if (!hatEintraege[m.id] && !m.aktiv) return;
+        if (sichtbar[m.id] === undefined) sichtbar[m.id] = true;
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.textContent = (m.icon || "") + " " + m.titel;
+        chip.style.cssText = "width:auto;padding:6px 12px;font-size:14px;border-radius:20px;background:#444;color:#fff;border:none;opacity:0.4;";
+        chip.addEventListener("click", () => {
+          sichtbar[m.id] = !sichtbar[m.id];
+          chip.style.opacity = sichtbar[m.id] ? "1" : "0.4";
+          zeigeListe();
+        });
+        chip.style.opacity = sichtbar[m.id] ? "1" : "0.4";
+        filterFeld.appendChild(chip);
+      });
+
+      zeigeListe();
+    }
+
+    function zeigeListe() {
+      const begriff = suchBegriff.trim().toLowerCase();
+      const gefiltert = alle.filter(e => sichtbar[e.typ] !== false &&
+        (!begriff || e.inhalt.toLowerCase().includes(begriff)));
+      const maximal = 400;
+      const schnitt = gefiltert.slice(0, maximal);
+      status.textContent = schnitt.length === 0
+        ? "Keine Einträge gefunden."
+        : (gefiltert.length > maximal
+          ? schnitt.length + " von " + gefiltert.length + " Einträgen (die neuesten)."
+          : gefiltert.length + " Einträge.");
+      listeFeld.innerHTML = schnitt.map(e =>
+        '<div class="eintrag" style="scroll-margin-top:90px;"><div class="datum">' +
+        (e.icon ? e.icon + " " : "") + e.titel + " - " + lesebaresDatum(e.zeit) +
+        "</div><div>" + e.inhalt.replace(/</g, "&lt;").replace(/\n/g, "<br>") + "</div></div>"
+      ).join("");
+    }
+
+    // Textsuche (0,3 s nach dem Tippen)
+    let suchTimer = null;
+    document.getElementById("suche").addEventListener("input", (e) => {
+      clearTimeout(suchTimer);
+      suchTimer = setTimeout(() => { suchBegriff = e.target.value; zeigeListe(); }, 300);
+    });
+
+    // Sprung zum Datum: erste Karte an oder vor dem gewählten Datum
+    document.getElementById("sprungLos").addEventListener("click", () => {
+      const ziel = document.getElementById("sprungDatum").value;
+      if (!ziel) return;
+      const monate = { Jan: "01", Feb: "02", Mär: "03", Apr: "04", Mai: "05", Jun: "06", Jul: "07", Aug: "08", Sep: "09", Okt: "10", Nov: "11", Dez: "12" };
+      const karten = listeFeld.querySelectorAll(".eintrag");
+      for (const k of karten) {
+        const m = k.querySelector(".datum").textContent.match(/(\d{2})\. ([^\s\d,]+) (\d{4})/);
+        if (!m) continue;
+        const iso = m[3] + "-" + (monate[m[2].replace(".", "")] || "01") + "-" + m[1];
+        if (iso <= ziel) {
+          k.scrollIntoView({ behavior: "smooth", block: "start" });
+          k.style.outline = "3px solid var(--akzent)";
+          setTimeout(() => { k.style.outline = ""; }, 2500);
+          return;
+        }
+      }
+      status.textContent = "Kein Eintrag zu diesem Datum gefunden.";
+    });
+
+    document.getElementById("hoch").addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    ladeAlles();
+  </script>
+</body>
+</html>

@@ -16,7 +16,7 @@ function pinHash(pinn) {
 function pinOverlayBauen() {
   const hintergrund = document.createElement("div");
   hintergrund.id = "pinSperre";
-  hintergrund.style.cssText = "position:fixed;left:0;right:0;top:0;bottom:0;background:#f5f5f7;z-index:9999;display:flex;align-items:center;justify-content:center;";
+    hintergrund.style.cssText = "position:fixed;left:0;right:0;top:0;bottom:0;background:#f5f5f7;z-index:9999;display:flex;align-items:flex-end;justify-content:center;padding-bottom:15vh;";
   hintergrund.innerHTML =
     '<div style="text-align:center;max-width:320px;padding:24px;">' +
     '<h1>🔒 Mein Tagebuch</h1>' +

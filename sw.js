@@ -2,7 +2,7 @@
    VERSION erhöhen (z. B. v2), wenn nach einem Update
    alle Geräte den neuen Stand laden sollen. */
 
-const VERSION = "tagebuch-v10.5";
+const VERSION = "tagebuch-v11.0";
 const DATEIEN = [
   "index.html",
   "modules.json",
@@ -20,6 +20,7 @@ const DATEIEN = [
   "modules/kindersdienst.html",
   "modules/kurznotiz.html",
   "modules/tagebuch.html",
+  "modules/zeitleiste.html",
   "icons/icon-192.png",
   "icons/icon-512.png",
 ];

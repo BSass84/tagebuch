@@ -41,6 +41,13 @@
       "icon": "📖",
       "datei": "modules/tagebuch.html",
       "beschreibung": "Längere Einträge mit Datum"
+    },
+    {
+      "id": "zeitleiste",
+      "titel": "Zeitleiste",
+      "icon": "🗓️",
+      "datei": "modules/zeitleiste.html",
+      "beschreibung": "Zeitleiste"
     }
   ]
 }

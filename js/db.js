@@ -144,3 +144,13 @@ async function setzeEinstellung(schluessel, wert) {
     schreibe.onerror = () => lehntAb(schreibe.error);
   });
 }
+
+/* ALLE EINTRÄGE über alle Module (für Zeitleiste und Export) */
+async function holeAlleEintraege() {
+  const db = await oeffneDB();
+  return new Promise((erfuellt, lehntAb) => {
+    const anfrage = db.transaction("eintraege", "readonly").objectStore("eintraege").getAll();
+    anfrage.onsuccess = () => erfuellt(anfrage.result || []);
+    anfrage.onerror = () => lehntAb(anfrage.error);
+  });
+}

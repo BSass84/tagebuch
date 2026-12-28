@@ -19,6 +19,12 @@
       <input type="checkbox" id="banner"> Erinnerung anzeigen
     </label>
     
+    <h2>Entwürfe</h2>
+    <label for="entwurfStunden">Textentwurf bleibt haltbar (Stunden, danach startet das Feld leer)</label>
+    <input type="text" inputmode="numeric" maxlength="3" id="entwurfStunden" style="width:80px;padding:8px;">
+    <p class="hinweis" id="entwurfStatus"></p>
+    <button type="button" class="speichern" id="entwurfSpeichern">Zeitspanne speichern</button>
+    
     <h2>App-Sperre</h2>
     <p class="hinweis" id="pinStatus"></p>
     <label for="pinNeu">Neue PIN (4 Ziffern)</label>
@@ -236,6 +242,30 @@ zeile.querySelector(".durchlauf").addEventListener("change", (e) => {
       sessionStorage.removeItem("pinAuf");
       pinStatus.textContent = "Sperre ausgeschaltet - die App startet ohne PIN.";
     });
+        document.getElementById("pinAus").addEventListener("click", async () => {
+      await setzeEinstellung("pinAktiv", false);
+      sessionStorage.removeItem("pinAuf");
+      pinStatus.textContent = "Sperre ausgeschaltet - die App startet ohne PIN.";
+    });
+
+    /* ===== Entwurfs-Zeitspanne ===== */
+    const entwurfStatus = document.getElementById("entwurfStatus");
+    const entwurfFeld = document.getElementById("entwurfStunden");
+
+    (async () => {
+      const stunden = (await holeEinstellung("entwurfStunden")) || 3;
+      entwurfFeld.value = String(stunden);
+    })();
+
+    document.getElementById("entwurfSpeichern").addEventListener("click", async () => {
+      const stunden = parseInt(entwurfFeld.value, 10);
+      if (!stunden || stunden < 1 || stunden > 100) {
+        entwurfStatus.textContent = "Bitte eine Zahl zwischen 1 und 100 eingeben.";
+        return;
+      }
+      await setzeEinstellung("entwurfStunden", stunden);
+      entwurfStatus.textContent = "Gespeichert: Ein Entwurf bleibt " + stunden + " Stunden haltbar.";
+    });=
   </script>
 </body>
 </html>

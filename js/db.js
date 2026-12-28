@@ -154,3 +154,16 @@ async function holeAlleEintraege() {
     anfrage.onerror = () => lehntAb(anfrage.error);
   });
 }
+/* Letzten Entwurf eines Text-Moduls holen - aber nur, wenn er frisch ist
+   (letzte Livespeicherung innerhalb des Zeitfensters, Standard: 3 Stunden).
+   Liefert null, wenn der Eintrag zu alt ist: das Feld startet dann leer. */
+async function ladeLetztenEntwurf(typ, stundenFenster) {
+  const liste = await holeEintraege(typ);
+  if (liste.length === 0) return null;
+  const e = liste[0];
+  const stunden = (await holeEinstellung("entwurfStunden")) || stundenFenster || 3;
+  const fenster = stunden * 3600 * 1000;
+  const zeit = new Date(e.geaendertAt || e.erstelltAt).getTime();
+  if (!zeit || (Date.now() - zeit) > fenster) return null;
+  return e;
+}

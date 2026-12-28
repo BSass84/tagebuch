@@ -31,10 +31,10 @@
 
     // Beim Öffnen: letzten Eintrag wiederherstellen (Livespeicherung)
     (async () => {
-      const liste = await holeEintraege("absprachen");
-      if (liste.length > 0) {
-        eintragId = liste[0].id;
-        feld.value = liste[0].payload.text || "";
+      const entwurf = await ladeLetztenEntwurf("absprachen", 3);
+      if (entwurf) {
+        eintragId = entwurf.id;
+        feld.value = entwurf.payload.text || "";
       }
       zeigeListe();
     })();
@@ -59,11 +59,21 @@
       status.textContent = "";
       feld.focus();
     });
+    
+    // Eintrag über den Ändern-Knopf zurück ins Formular holen
+    async function ladeZumBearbeiten(id) {
+      const e = await holeEintrag(id);
+      if (!e) return;
+      eintragId = e.id;
+      feld.value = (e.payload && e.payload.text) || "";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      feld.focus();
+    }
 
     async function zeigeListe() {
       const liste = await holeEintraege("absprachen");
       document.getElementById("liste").innerHTML = liste.map(e =>
-        '<div class="eintrag"><div class="datum">' + lesebaresDatum(e.erstelltAt) +
+                '<div class="eintrag" data-id="' + e.id + '"><div class="datum">' + lesebaresDatum(e.geaendertAt || e.erstelltAt) +
         "</div><div>" + (e.payload.text || "").replace(/</g, "&lt;") + "</div></div>"
       ).join("");
     }

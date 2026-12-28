@@ -33,10 +33,10 @@
 
     // Beim Öffnen: letzten Eintrag wiederherstellen (Livespeicherung)
     (async () => {
-      const liste = await holeEintraege("tagebuch");
-      if (liste.length > 0) {
-        eintragId = liste[0].id;
-        feld.value = liste[0].payload.text || "";
+      const entwurf = await ladeLetztenEntwurf("tagebuch", 3);
+      if (entwurf) {
+        eintragId = entwurf.id;
+        feld.value = entwurf.payload.text || "";
       }
       zeigeListe();
     })();
@@ -70,6 +70,16 @@
       status.textContent = "";
       feld.focus();
     });
+    
+    // Eintrag über den Ändern-Knopf zurück ins Formular holen
+    async function ladeZumBearbeiten(id) {
+      const e = await holeEintrag(id);
+      if (!e) return;
+      eintragId = e.id;
+      feld.value = (e.payload && e.payload.text) || "";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      feld.focus();
+    }
 
     async function zeigeListe() {
       const liste = await holeEintraege("tagebuch");
@@ -78,7 +88,8 @@
       for (const e of liste) {
         const karte = document.createElement("div");
         karte.className = "eintrag";
-        karte.innerHTML = '<div class="datum">' + lesebaresDatum(e.erstelltAt) +
+        karte.dataset.id = e.id;
+        karte.innerHTML = '<div class="datum">' + lesebaresDatum(e.geaendertAt || e.erstelltAt) +
           "</div><div>" + (e.payload.text || "").replace(/</g, "&lt;") + "</div>";
         const medien = await holeMedien(e.id);
         for (const m of medien) {

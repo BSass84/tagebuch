@@ -40,6 +40,21 @@ function uebergabeLeiste(karte) {
 function uebergabeRuesteKarte(karte) {
   if (karte.querySelector(".uebergabeLeiste")) return;
   karte.appendChild(uebergabeLeiste(karte));
+  // Ändern-Knopf: nur bei den ersten drei Karten und nur,
+  // wenn das Modul das Bearbeiten unterstützt (ladeZumBearbeiten)
+  if (typeof ladeZumBearbeiten !== "function") return;
+  const liste = karte.parentElement;
+  const platz = Array.prototype.indexOf.call(liste.children, karte);
+  if (platz > 2 || !karte.dataset.id) return;
+  const aendern = document.createElement("button");
+  aendern.type = "button";
+  aendern.textContent = "Ändern";
+  aendern.style.cssText = "width:auto;padding:6px 12px;font-size:13px;background:#444;color:#fff;border:none;border-radius:8px;";
+  aendern.addEventListener("click", () => {
+    const id = parseInt(karte.dataset.id, 10);
+    if (id) ladeZumBearbeiten(id);
+  });
+  karte.querySelector(".uebergabeLeiste").appendChild(aendern);
 }
 
 function uebergabeBeobachte() {

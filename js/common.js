@@ -96,3 +96,15 @@ document.addEventListener("DOMContentLoaded", function() {
   }
   if (knopf) knopf.textContent = "Speichern";
 });
+// --- Auto-Speichern beim Verlassen: Modul wechseln, App schließen oder in den
+//     Hintergrund - der aktuelle Stand wird sofort mit Zeitstempel gesichert. ---
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden" && typeof sichere === "function") {
+    try { sichere(); } catch (e) {}
+  }
+});
+window.addEventListener("pagehide", () => {
+  if (typeof sichere === "function") {
+    try { sichere(); } catch (e) {}
+  }
+});

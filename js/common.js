@@ -7,7 +7,7 @@ function baueKopf(titel, icon) {
   const kopf = document.createElement("header");
   kopf.className = "kopf";
   kopf.innerHTML =
-    '<a class="zurueck" href="../index.html">‹ Startseite</a>' +
+    '<a class="zurueck" href="../index.html">⌂</a>' +
     "<h1>" + (icon ? icon + " " : "") + titel + "</h1>";
   document.body.prepend(kopf);
 }
@@ -108,3 +108,45 @@ window.addEventListener("pagehide", () => {
     try { sichere(); } catch (e) {}
   }
 });
+
+// --- Fußzeile: „‹ Startseite ⌂" links, „↑ nach oben" rechts, immer sichtbar.
+//     Wird auf allen Seiten mit Kopfzeile automatisch gebaut (nicht Startseite). ---
+function baueFuss() {
+  const kopf = document.querySelector(".kopf");
+  const zurueck = document.querySelector(".kopf .zurueck");
+  if (!kopf || !zurueck) return;
+
+  // Zurück-Link aus der Kopfzeile in die Fußzeile verlagern
+  const fuss = document.createElement("div");
+  fuss.className = "fuss";
+  fuss.style.cssText =
+    "position:fixed;left:0;right:0;bottom:0;z-index:100;" +
+    "background:var(--hintergrund);border-top:1px solid var(--rand);" +
+    "display:flex;justify-content:space-between;align-items:center;" +
+    "padding:10px 16px calc(10px + env(safe-area-inset-bottom));";
+  zurueck.style.margin = "0";
+  fuss.appendChild(zurueck);
+
+  const hoch = document.createElement("a");
+  hoch.href = "#";
+  hoch.setAttribute("aria-label", "Nach oben");
+  hoch.textContent = "↑";
+  hoch.style.cssText =
+    "text-decoration:none;color:var(--akzent);font-weight:600;" +
+    "font-size:20px;line-height:1;padding:6px 10px;";
+  hoch.addEventListener("click", (e) => {
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  fuss.appendChild(hoch);
+  document.body.appendChild(fuss);
+
+  // Platz für die Fußzeile, damit kein Inhalt dahinter verschwindet
+  document.body.style.paddingBottom = "calc(72px + env(safe-area-inset-bottom))";
+  kopf.style.paddingBottom = "14px";
+}
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", baueFuss);
+} else {
+  baueFuss();
+}

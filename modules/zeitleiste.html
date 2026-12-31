@@ -72,7 +72,13 @@
           .sort((a, b) => a.platz - b.platz);
       } catch (e) { module = []; }
 
-      const roh = await holeAlleEintraege();
+      let roh = [];
+      try {
+        roh = await holeAlleEintraege();
+      } catch (fehler) {
+        status.textContent = "Fehler beim Laden: " + fehler.message;
+        return;
+      }
       const infoFuer = {};
       module.forEach(m => { infoFuer[m.id] = m; });
       alle = [];

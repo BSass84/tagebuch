@@ -96,11 +96,13 @@
       });
 
       // 3. Sichern-Button oben rechts
-      document.getElementById("startSichern").addEventListener("click", async () => {
+            document.getElementById("startSichern").addEventListener("click", async () => {
         try {
           await exportiereNeues();
         } catch (fehler) {
-          // Teilen abgebrochen
+          const hinweis = document.getElementById("ladehinweis");
+          hinweis.style.display = "block";
+          hinweis.textContent = "Export fehlgeschlagen: " + fehler.message;
         }
       });
     }
